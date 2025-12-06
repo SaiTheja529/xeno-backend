@@ -1,0 +1,102 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+
+
+model Tenant {
+  id        Int       @id @default(autoincrement())
+  name      String
+  domain    String?   // e.g. shopify store domain
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  users     User[]
+  customers Customer[]
+  products  Product[]
+  orders    Order[]
+  shopifyStores ShopifyStore[]
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String   // hashed password later
+  name      String?
+  role      String   @default("admin")
+  tenantId  Int
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Customer {
+  id         Int       @id @default(autoincrement())
+  shopifyId  String?   // external Shopify customer ID (later)
+  email      String?
+  firstName  String?
+  lastName   String?
+  phone      String?
+  tenantId   Int
+  tenant     Tenant    @relation(fields: [tenantId], references: [id])
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  orders     Order[]
+}
+
+model Product {
+  id          Int       @id @default(autoincrement())
+  shopifyId   String?   // external product ID
+  name        String
+  sku         String?
+  price       Float
+  tenantId    Int
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id          Int       @id @default(autoincrement())
+  shopifyId   String?   // external order ID
+  customerId  Int?
+  customer    Customer? @relation(fields: [customerId], references: [id])
+  tenantId    Int
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  totalAmount Float     @default(0)
+  status      String    @default("pending")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  items       OrderItem[]
+}
+
+model OrderItem {
+  id         Int      @id @default(autoincrement())
+  orderId    Int
+  order      Order    @relation(fields: [orderId], references: [id])
+  productId  Int
+  product    Product  @relation(fields: [productId], references: [id])
+  quantity   Int      @default(1)
+  unitPrice  Float
+}
+
+model ShopifyStore {
+  id          Int      @id @default(autoincrement())
+  tenantId    Int
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  shopDomain  String   @unique
+  accessToken String
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
